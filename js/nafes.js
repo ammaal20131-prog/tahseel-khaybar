@@ -32,7 +32,7 @@ const MANUAL_SORT = 10; // متطلبات أضافتها الإدارة يدوي
 export const NAFES_SECTIONS = ['نتائج نافس السابقة', 'الاختبارات التجريبية', 'الخطط العلاجية', 'شواهد التهيئة'];
 
 // هل يظهر المجلد للمستخدمة الحالية؟
-export const showCategory = (c) => c.key !== NAFES_KEY || App.isStaff || App.nafes;
+export const showCategory = (c) => (c.key !== NAFES_KEY && c.key !== 'standard_results') || App.isStaff || App.nafes;
 
 export async function loadNafesFlag() {
   App.nafes = false;
