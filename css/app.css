@@ -487,3 +487,14 @@ td.actions { white-space: nowrap; text-align: end; }
 .qs-f:hover, .qs-f:focus-visible { border-color: var(--primary); background: var(--primary-soft); }
 .qs-f span { display: flex; flex-direction: column; min-width: 0; }
 .qs-who { color: var(--muted, #6b7a74); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* بطاقتا تحليل النتائج المميزتان في الرئيسية */
+.featured-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 0 0 18px; }
+.featured-card { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 16px; text-decoration: none; color: var(--primary-ink); background: linear-gradient(135deg, var(--primary), var(--primary-2)); box-shadow: 0 6px 18px rgba(13,107,82,.22); border: 2px solid var(--gold); }
+.featured-card:hover { transform: translateY(-2px); }
+.featured-card .fi { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.16); flex: none; }
+.featured-card .fi i, .featured-card .fi svg { width: 28px; height: 28px; }
+.featured-card .fm { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.featured-card .fm b { font-size: 1.12rem; }
+.featured-card .fm small { opacity: .88; line-height: 1.5; }
+.featured-card .fp { font-weight: 700; font-size: 1.2rem; flex: none; }

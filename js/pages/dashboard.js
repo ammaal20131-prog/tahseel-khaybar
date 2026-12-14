@@ -3,6 +3,7 @@ import { App, q, catOf, teacherNameMap } from '../api.js';
 import { esc, icon, fmtNum, fmtPct, timeAgo, statusChip, reqChip, fileIcon, emptyState, progressBar, pctClass, todayISO } from '../ui.js';
 import { letterhead, kpi, catIcon, folderLink, Chart, cssVar } from './_common.js';
 import { showCategory } from '../nafes.js';
+import { featuredResults } from '../period2.js';
 
 export default async function dashboard(view) {
   const [stats, files, analyses] = await Promise.all([q.stats(), q.files({ limit: 8 }), q.latestAnalyses(6)]);
@@ -22,6 +23,7 @@ export default async function dashboard(view) {
 
   view.innerHTML = `
     ${letterhead()}
+    ${featuredResults(stats.by_category)}
     <div class="grid c4 kpis">
       ${kpi(fmtNum(stats.teachers), 'المعلمات المسجلات', 'users', '', '#/teachers')}
       ${kpi(fmtNum(stats.subjects), 'المواد الدراسية', 'book-marked', 'gold', App.isAdmin ? '#/settings' : '')}
@@ -122,6 +124,7 @@ async function teacherDashboard(view, stats, files, analyses) {
   const todo = reqs.filter((r) => r.state === 'missing' || r.state === 'incomplete');
   view.innerHTML = `
     ${letterhead(true)}
+    ${featuredResults(stats.by_category)}
     <div class="grid c3">
       <div class="card" style="display:flex;gap:18px;align-items:center">
         <div class="ring" style="--p:${p}"><div><b>${p}٪</b><small>نسبة الرفع</small></div></div>

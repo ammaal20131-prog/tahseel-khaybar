@@ -1,6 +1,8 @@
 // تحليل نتائج الفترة الثانية + تحليل النتائج النهائية (أيقونتان مميزتان). بقية الأعمال (الخطط العلاجية والإثرائية) تبقى في مجلدها الحالي.
 // يُجهَّز تلقائياً عند دخول المديرة أو رئيسة اللجنة: إنشاء المجلدين ومتطلباتهما لجميع المعلمات (مرة واحدة، دون تكرار).
 import { App, sb } from './api.js';
+import { esc, icon, fmtPct, progressBar, pctClass } from './ui.js';
+import { folderLink } from './pages/_common.js';
 
 export const P2_KEY = 'period2';
 export const FINAL_KEY = 'final_results';
@@ -41,4 +43,20 @@ export async function ensurePeriod2() {
     }
     await sb.from('requirements').update({ active: false }).eq('category_key', P2_KEY).in('title', OLD_TITLES);
   } catch (e) { console.warn('period2 setup', e); }
+}
+
+// بطاقتان مميزتان في أعلى الرئيسية (للمعلمة وللجنة) — تظهر تلقائياً متى وُجد المجلدان، دون المساس بباقي الصفحة
+export function featuredResults(byCat = []) {
+  const cats = P2_CATEGORIES.map((d) => App.categories.find((c) => c.key === d.key)).filter(Boolean);
+  if (!cats.length) return '';
+  return `<div class="featured-results">${cats.map((c) => {
+    const s = byCat.find((x) => x.key === c.key) || {};
+    const p = s.required ? Math.round((100 * s.submitted) / s.required) : null;
+    const href = App.isStaff ? folderLink(c.key, null) : folderLink(c.key, App.user.id);
+    return `<a class="featured-card" href="${href}">
+      <span class="fi">${icon(c.icon || 'chart-line')}</span>
+      <span class="fm"><b>${esc(c.title)}</b><small>${esc(c.description || '')}</small>${p !== null ? progressBar(p, pctClass(p)) : ''}</span>
+      ${p !== null ? `<span class="fp">${fmtPct(p)}</span>` : ''}
+    </a>`;
+  }).join('')}</div>`;
 }
