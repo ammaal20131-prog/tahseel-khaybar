@@ -1,37 +1,44 @@
-// أعمال الفترة الثانية: الخطة العلاجية + الخطة الإثرائية + تحليل نتائج الاختبار (مثل الفترة الأولى)
-// يُجهَّز تلقائياً عند دخول المديرة أو رئيسة اللجنة: إنشاء المجلد ومتطلباته لجميع المعلمات (مرة واحدة، دون تكرار).
+// تحليل نتائج الفترة الثانية + تحليل النتائج النهائية (أيقونتان مميزتان). بقية الأعمال (الخطط العلاجية والإثرائية) تبقى في مجلدها الحالي.
+// يُجهَّز تلقائياً عند دخول المديرة أو رئيسة اللجنة: إنشاء المجلدين ومتطلباتهما لجميع المعلمات (مرة واحدة، دون تكرار).
 import { App, sb } from './api.js';
 
 export const P2_KEY = 'period2';
+export const FINAL_KEY = 'final_results';
 
-export const P2_CATEGORY = {
-  key: P2_KEY, title: 'أعمال الفترة الثانية', icon: 'calendar-check', sort: 6, per_teacher: true, student_data: true,
-  description: 'الخطة العلاجية والخطة الإثرائية وتحليل نتائج اختبار الفترة الثانية لكل مادة',
-};
+const SHEET = ['كشف الدرجات', 'متوسط الدرجات', 'نسبة النجاح', 'توزيع المستويات', 'خطة التحسين'];
 
-export const P2_REQS = [
-  { title: 'الخطة العلاجية – الفترة الثانية', sort: 1,
-    checklist: ['الفئة المستهدفة', 'مظاهر الضعف', 'أسباب الضعف', 'الأنشطة العلاجية', 'فترات المتابعة', 'مؤشرات قياس الأثر'] },
-  { title: 'الخطة الإثرائية – الفترة الثانية', sort: 2,
-    checklist: ['الفئة المستهدفة', 'مظاهر التفوق', 'الأنشطة الإثرائية', 'فترات المتابعة'] },
-  { title: 'تحليل نتائج اختبار الفترة الثانية', sort: 3,
-    checklist: ['كشف الدرجات', 'متوسط الدرجات', 'نسبة النجاح', 'توزيع المستويات', 'خطة التحسين'] },
+export const P2_CATEGORIES = [
+  { key: P2_KEY, title: 'تحليل نتائج الفترة الثانية', icon: 'chart-line', sort: 5, per_teacher: true, student_data: true,
+    description: 'كشف درجات الفترة الثانية وتحليل نتائجها لكل مادة وصف',
+    reqs: [{ title: 'تحليل نتائج اختبار الفترة الثانية', sort: 1, checklist: [...SHEET, 'مقارنة بالفترة الأولى'] }] },
+  { key: FINAL_KEY, title: 'تحليل النتائج النهائية', icon: 'trophy', sort: 6, per_teacher: true, student_data: true,
+    description: 'تحليل النتائج النهائية من 100 (الفترتان + الاختبار النهائي) لكل مادة وصف',
+    reqs: [{ title: 'تحليل النتائج النهائية', sort: 1, checklist: ['كشف الدرجات من 100', 'متوسط الدرجات', 'نسبة النجاح', 'توزيع المستويات', 'مقارنة بالفترتين الأولى والثانية', 'التوصيات'] }] },
 ];
+// متطلبات أنشأتها نسخة سابقة وأصبحت مكانها مجلد الخطط العلاجية والإثرائية
+const OLD_TITLES = ['الخطة العلاجية – الفترة الثانية', 'الخطة الإثرائية – الفترة الثانية'];
 
 export async function ensurePeriod2() {
   if (!App.isAdmin) return;
   try {
-    if (!App.categories.some((c) => c.key === P2_KEY)) {
-      const { error } = await sb.from('categories').insert(P2_CATEGORY);
-      if (error && !/duplicate|exists/i.test(error.message)) throw error;
-      App.categories = [...App.categories, P2_CATEGORY].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+    for (const { reqs, ...cat } of P2_CATEGORIES) {
+      const cur = App.categories.find((c) => c.key === cat.key);
+      if (!cur) {
+        const { error } = await sb.from('categories').insert(cat);
+        if (error && !/duplicate|exists/i.test(error.message)) throw error;
+        App.categories = [...App.categories, cat].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+      } else if (cur.title !== cat.title || cur.icon !== cat.icon || cur.description !== cat.description) {
+        await sb.from('categories').update({ title: cat.title, icon: cat.icon, description: cat.description }).eq('key', cat.key);
+        Object.assign(cur, { title: cat.title, icon: cat.icon, description: cat.description });
+      }
+      const { data, error: e1 } = await sb.from('requirements').select('title').eq('category_key', cat.key);
+      if (e1) throw e1;
+      const have = new Set((data || []).map((r) => r.title));
+      const rows = reqs.filter((r) => !have.has(r.title)).map((r) => ({
+        category_key: cat.key, title: r.title, description: null, checklist: r.checklist, teacher_id: null, due_date: null, sort: r.sort, active: true, created_by: App.user.id,
+      }));
+      if (rows.length) { const { error } = await sb.from('requirements').insert(rows); if (error) throw error; }
     }
-    const { data, error: e1 } = await sb.from('requirements').select('title').eq('category_key', P2_KEY);
-    if (e1) throw e1;
-    const have = new Set((data || []).map((r) => r.title));
-    const rows = P2_REQS.filter((r) => !have.has(r.title)).map((r) => ({
-      category_key: P2_KEY, title: r.title, description: null, checklist: r.checklist, teacher_id: null, due_date: null, sort: r.sort, active: true, created_by: App.user.id,
-    }));
-    if (rows.length) { const { error } = await sb.from('requirements').insert(rows); if (error) throw error; }
+    await sb.from('requirements').update({ active: false }).eq('category_key', P2_KEY).in('title', OLD_TITLES);
   } catch (e) { console.warn('period2 setup', e); }
 }
