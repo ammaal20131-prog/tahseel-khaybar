@@ -124,7 +124,7 @@ async function teacherDashboard(view, stats, files, analyses) {
   const todo = reqs.filter((r) => r.state === 'missing' || r.state === 'incomplete');
   view.innerHTML = `
     ${letterhead(true)}
-    ${featuredResults(stats.by_category)}
+    ${featuredResults(stats.by_category, reqs)}
     <div class="grid c3">
       <div class="card" style="display:flex;gap:18px;align-items:center">
         <div class="ring" style="--p:${p}"><div><b>${p}٪</b><small>نسبة الرفع</small></div></div>

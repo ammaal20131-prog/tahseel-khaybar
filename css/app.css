@@ -498,3 +498,7 @@ td.actions { white-space: nowrap; text-align: end; }
 .featured-card .fm b { font-size: 1.12rem; }
 .featured-card .fm small { opacity: .88; line-height: 1.5; }
 .featured-card .fp { font-weight: 700; font-size: 1.2rem; flex: none; }
+.featured-card .fb { flex: none; font-weight: 700; font-size: .86rem; padding: 6px 12px; border-radius: 99px; background: #fff; }
+.featured-card .fb.ok { color: #0a5743; }
+.featured-card .fb.wait { color: #8a6a1c; }
+.featured-card .fb.need { color: #b3261e; }

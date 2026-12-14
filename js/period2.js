@@ -71,17 +71,30 @@ async function syncStd(cat, reqs) {
 }
 
 // بطاقات مميزة في أعلى الرئيسية (للمعلمة وللجنة) — تظهر تلقائياً متى وُجد المجلدان، دون المساس بباقي الصفحة
-export function featuredResults(byCat = []) {
+export function featuredResults(byCat = [], myReqs = null) {
   const cats = P2_CATEGORIES.filter((d) => d.key !== STD_KEY || App.isStaff || App.nafes).map((d) => App.categories.find((c) => c.key === d.key)).filter(Boolean);
   if (!cats.length) return '';
   return `<div class="featured-results">${cats.map((c) => {
     const s = byCat.find((x) => x.key === c.key) || {};
-    const p = s.required ? Math.round((100 * s.submitted) / s.required) : null;
+    let req = s.required || 0, sub = s.submitted || 0, ok = s.complete || 0;
+    if (!App.isStaff && myReqs) { const m = myReqs.filter((r) => r.category_key === c.key); req = m.length; sub = m.filter((r) => r.state !== 'missing').length; ok = m.filter((r) => r.state === 'complete').length; }
     const href = App.isStaff ? folderLink(c.key, null) : folderLink(c.key, App.user.id);
+    let badge = '', note = '', bar = '';
+    if (App.isStaff) {
+      if (req) {
+        badge = `<span class="fb ${sub >= req ? 'ok' : 'need'}">${sub >= req ? 'أنجزت الجميع' : `يحتاج إنجاز: ${req - sub}`}</span>`;
+        note = `<small>أنجزت ${sub} من ${req} معلمة · معتمد ${ok}</small>`;
+        bar = progressBar(Math.round((100 * sub) / req), pctClass(Math.round((100 * sub) / req)));
+      }
+    } else if (req) {
+      if (ok >= req) badge = '<span class="fb ok">منجز ومعتمد</span>';
+      else if (sub >= req) badge = '<span class="fb wait">مرفوع – بانتظار الاعتماد</span>';
+      else badge = '<span class="fb need">يحتاج إنجاز</span>';
+    }
     return `<a class="featured-card" href="${href}">
       <span class="fi">${icon(c.icon || 'chart-line')}</span>
-      <span class="fm"><b>${esc(c.title)}</b><small>${esc(c.description || '')}</small>${p !== null ? progressBar(p, pctClass(p)) : ''}</span>
-      ${p !== null ? `<span class="fp">${fmtPct(p)}</span>` : ''}
+      <span class="fm"><b>${esc(c.title)}</b><small>${esc(c.description || '')}</small>${note}${bar}</span>
+      ${badge}
     </a>`;
   }).join('')}</div>`;
 }
