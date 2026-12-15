@@ -38,6 +38,7 @@ async function teacherList(view, cat, query = {}) {
   view.innerHTML = `
     ${pageHead(`${icon(catIcon(cat.key))} ${esc(cat.title)}`, esc(cat.description || ''), `
       ${nafesOnly && App.isAdmin ? `<button class="btn primary" data-nafes>${icon('users')} تحديد معلمات نافس</button>` : ''}
+      <button class="btn" data-miss>${icon('list-checks')} من لم يرفع؟</button>
       <button class="btn" data-mk>${icon('folder-plus')} إنشاء مجلدات المعلمات الفرعية</button>`,
       `<a href="#/folders">المجلدات</a> ${icon('chevron-left')} <span>${esc(cat.title)}</span>`)}
     <div class="card">
@@ -53,6 +54,13 @@ async function teacherList(view, cat, query = {}) {
       <div class="sub-folders" data-grid></div>
     </div>`;
   const grid = view.querySelector('[data-grid]');
+  view.querySelector('[data-miss]')?.addEventListener('click', () => {
+    const miss = rows.filter((t) => (t.req ? t.submitted < t.req : !t.files)).map((t) => t.full_name);
+    const done = rows.length - miss.length;
+    const text = miss.length ? `السلام عليكم، تذكير برفع «${cat.title}» في موقع التحصيل الدراسي:\n` + miss.map((n) => '• ' + n).join('\n') : '';
+    const m = modal({ title: `من لم يرفع — ${cat.title}`, body: `<p>رفعت <b>${done}</b> من <b>${rows.length}</b> معلمة${miss.length ? ` — لم يرفع <b>${miss.length}</b>:` : ' — الجميع رفعن.'}</p>${miss.length ? `<ol style="line-height:2">${miss.map((n) => `<li>${esc(n)}</li>`).join('')}</ol><textarea readonly rows="${Math.min(10, miss.length + 2)}" style="width:100%" data-t>${esc(text)}</textarea>` : ''}`, footer: `${miss.length ? `<button class="btn primary" data-cp>${icon('copy')} نسخ رسالة التذكير</button>` : ''}<button class="btn ghost" data-close>إغلاق</button>` });
+    m.$('[data-cp]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); toast('تم النسخ', 'ok'); } catch (_) { const t = m.$('[data-t]'); t.select(); toast('حدّدتُ النص، انسخيه يدوياً', 'warn'); } });
+  });
   // العرض السريع: اسم المعلمة ثم ملفاتها، والضغط على الملف يفتحه مباشرة (مناسب لعرض العمل للزوار)
   let mode = query.view || (() => { try { return localStorage.getItem('tahseel-folder-mode'); } catch (_) { return null; } })() || (App.profile.role === 'principal' ? 'subject' : 'folders');
   const setMode = (m) => { mode = m; try { localStorage.setItem('tahseel-folder-mode', m); } catch (_) {} paint(); };
