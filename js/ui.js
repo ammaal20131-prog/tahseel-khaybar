@@ -104,7 +104,8 @@ export function modal({ title, body = '', footer = '', wide = false, onClose } =
     <div class="modal-h"><h3>${esc(title)}</h3><button class="icon-btn" data-close aria-label="إغلاق">${icon('x')}</button></div>
     <div class="modal-b">${body}</div>${footer ? `<div class="modal-f">${footer}</div>` : ''}</div>`;
   root.appendChild(back);
-  const close = () => { back.remove(); document.removeEventListener('keydown', onKey); onClose?.(); };
+  const prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  const close = () => { back.remove(); document.body.style.overflow = prevOv; document.removeEventListener('keydown', onKey); onClose?.(); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });

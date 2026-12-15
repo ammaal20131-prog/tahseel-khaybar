@@ -285,13 +285,13 @@ td.actions { white-space: nowrap; text-align: end; }
 .timeline .t .d { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); margin-top: 7px; }
 
 /* ---------- modal ---------- */
-.modal-back { position: fixed; inset: 0; background: rgba(8,20,17,.55); z-index: 100; display: grid; place-items: center; padding: 16px; animation: fade .15s ease; }
-.modal { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-lg); width: min(640px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; animation: pop .18s ease; }
+.modal-back { position: fixed; inset: 0; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: contain; background: rgba(8,20,17,.55); z-index: 100; display: grid; place-items: center; padding: 16px; animation: fade .15s ease; }
+.modal { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-lg); width: min(640px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; animation: pop .18s ease; min-height: 0; }
 .modal.wide { width: min(980px, 100%); }
 .modal-h { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
 .modal-h h3 { margin: 0; flex: 1; }
-.modal-b { padding: 18px 20px; overflow-y: auto; }
-.modal-f { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-start; flex-wrap: wrap; }
+.modal-b { padding: 18px 20px; overflow-y: auto; flex: 1 1 auto; min-height: 0; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+.modal-f { flex: none; padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-radius: 0 0 16px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-start; flex-wrap: wrap; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 
@@ -502,3 +502,9 @@ td.actions { white-space: nowrap; text-align: end; }
 .featured-card .fb.ok { color: #0a5743; }
 .featured-card .fb.wait { color: #8a6a1c; }
 .featured-card .fb.need { color: #b3261e; }
+
+@media (max-width: 600px) {
+  .modal-back { padding: 8px; align-items: end; }
+  .modal { max-height: calc(100dvh - 16px); }
+  .modal-f .btn { flex: 1 1 auto; min-height: 46px; }
+}
