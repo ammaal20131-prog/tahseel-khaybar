@@ -52,6 +52,14 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xx
 const knownFolders = new Set();
 const cleanPath = (p) => String(p || '').split('/').map((s) => s.trim()).filter(Boolean).join('/');
 
+// تشغيل عدة مهام معاً (بدل واحدة بعد الأخرى) لتسريع الرفع والتحليل
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) { const it = items[i++]; await fn(it); }
+  }));
+}
+
 // رفع ملف واحد وإنشاء سجله
 export async function uploadOne({ file, category, teacherId, folderPath = '', requirementId = null, semester = null, importJobId = null, hash = null, subjectId = null, gradeId = null }) {
   const v = await validateFile(file);
@@ -272,7 +280,7 @@ export function openUploadDialog(opts) {
     const ready = queue.filter((i) => i.status === 'ready');
 
     // كشف التكرار
-    for (const it of ready) it.hash = await sha256(it.file);
+    await Promise.all(ready.map(async (it) => { it.hash = await sha256(it.file); }));
     const hashes = ready.map((i) => i.hash);
     let dupRows = [];
     if (hashes.length) {
@@ -286,7 +294,7 @@ export function openUploadDialog(opts) {
     }
 
     const uploaded = [];
-    for (const it of queue.filter((i) => i.status === 'ready')) {
+    await pool(queue.filter((i) => i.status === 'ready'), 3, async (it) => {
       it.status = 'uploading'; paint(it, 'جارٍ الرفع…', 40);
       try {
         const base = opts.folderPath || '';
@@ -297,7 +305,7 @@ export function openUploadDialog(opts) {
       } catch (e) {
         it.status = 'error'; paint(it, 'فشل: ' + errMsg(e));
       }
-    }
+    });
 
     if (opts.replace && uploaded.length) {
       try {
@@ -307,7 +315,7 @@ export function openUploadDialog(opts) {
     }
 
     if (doAI) {
-      for (const it of uploaded) {
+      await pool(uploaded, 3, async (it) => {
         it.status = 'analyzing'; paint(it, 'قيد القراءة والتحليل…', 70);
         try {
           const r = await analyzeFile(it.row, it.file, gradeOpts);
@@ -316,7 +324,7 @@ export function openUploadDialog(opts) {
         } catch (e) {
           it.status = 'error'; paint(it, 'تعذر التحليل: ' + errMsg(e));
         }
-      }
+      });
     }
     const okN = uploaded.length, badN = queue.filter((i) => i.status === 'error' || i.status === 'invalid').length;
     toast(`تم رفع ${okN} ملف${badN ? ` — ${badN} لم يُرفع` : ''}`, badN ? 'warn' : 'ok');
