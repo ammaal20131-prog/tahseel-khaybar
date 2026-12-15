@@ -508,3 +508,9 @@ td.actions { white-space: nowrap; text-align: end; }
   .modal { max-height: calc(100dvh - 16px); }
   .modal-f .btn { flex: 1 1 auto; min-height: 46px; }
 }
+
+/* Safari على iPhone/iPad: شريط الأدوات السفلي يطفو فوق الصفحة ويخفي زر الرفع، فنترك له مسافة */
+@supports (-webkit-touch-callout: none) {
+  .modal-back { align-items: start; padding-top: 12px; padding-bottom: 104px; }
+  .modal { max-height: calc(100dvh - 12px - 104px); }
+}
