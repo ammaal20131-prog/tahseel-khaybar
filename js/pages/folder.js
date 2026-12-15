@@ -38,6 +38,7 @@ async function teacherList(view, cat, query = {}) {
   view.innerHTML = `
     ${pageHead(`${icon(catIcon(cat.key))} ${esc(cat.title)}`, esc(cat.description || ''), `
       ${nafesOnly && App.isAdmin ? `<button class="btn primary" data-nafes>${icon('users')} تحديد معلمات نافس</button>` : ''}
+      ${App.isStaff ? `<a class="btn" href="#/review">${icon('clipboard-check')} المراجعة والاعتماد</a>` : ''}
       <button class="btn" data-miss>${icon('list-checks')} من لم يرفع؟</button>
       <button class="btn" data-mk>${icon('folder-plus')} إنشاء مجلدات المعلمات الفرعية</button>`,
       `<a href="#/folders">المجلدات</a> ${icon('chevron-left')} <span>${esc(cat.title)}</span>`)}
