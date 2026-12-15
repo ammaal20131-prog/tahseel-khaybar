@@ -186,12 +186,14 @@ export function openUploadDialog(opts) {
       const fillGrades = () => {
         const sid = Number(subj.value);
         const gids = [...new Set(mine.filter((a) => !sid || a.subject_id === sid).map((a) => a.grade_id))];
-        grade.innerHTML = opt(App.grades, '— اختاري الصف —', gids);
-        if (gids.length === 1) grade.value = String(gids[0]);
+        const keep = grade.value;
+        grade.innerHTML = opt(App.grades, '— اختاري الصف —');
+        if (keep && App.grades.some((g) => String(g.id) === keep)) grade.value = keep;
+        else if (gids.length === 1) grade.value = String(gids[0]);
         refreshGo();
       };
       const sids = [...new Set(mine.map((a) => a.subject_id))];
-      subj.innerHTML = opt(App.subjects, '— اختاري المادة —', sids);
+      subj.innerHTML = opt(App.subjects, '— اختاري المادة —');
       if (sids.length === 1) subj.value = String(sids[0]);
       subj.addEventListener('change', fillGrades);
       fillGrades();
