@@ -47,6 +47,10 @@ const CATEGORY_TYPES: Record<string, string[]> = {
   learning_styles: ['learning_styles'],
   committee: ['committee_document'],
   nafes: ['nafes_results', 'nafes_trial_test', 'nafes_plan', 'nafes_evidence', 'remedial_plan', 'diagnostic_analysis'],
+  // مجلدات تحليل النتائج الجديدة (الفترة الثانية / النهائية / المعيارية)
+  period2: ['period_test_analysis'],
+  final_results: ['period_test_analysis'],
+  standard_results: ['nafes_results', 'diagnostic_analysis'],
 };
 const CATEGORY_FOCUS: Record<string, string> = {
   remedial: 'استخرجي: الأهداف، الإجراءات والأنشطة، الفئات المستهدفة، مظاهر الضعف أو التفوق وأسبابها، فترات المتابعة، مؤشرات قياس الأثر، أدوات قياس التحسن، شواهد التنفيذ.',
@@ -59,6 +63,9 @@ const CATEGORY_FOCUS: Record<string, string> = {
   nafes: 'الوثيقة تخص الاختبارات الوطنية (نافس) في العلوم أو الرياضيات أو القراءة/اللغة العربية. استخرجي: المادة، نتائج المدرسة ومقارنتها بالمتوسطات إن وُجدت، المجالات والمهارات الأضعف والأقوى، الفئات المستهدفة، الإجراءات العلاجية والتدريبية، الجدول الزمني، مؤشرات التحسن. استخدمي الإحصاءات المرفقة كما هي ولا تستنتجي تحسناً دون بيانات مقارنة.',
   committee: 'حددي نوع الوثيقة (محضر اجتماع، خطة عمل، تقرير دوري، مبادرة، شاهد، توصيات، تقرير ختامي)، واستخرجي التاريخ والقرارات والتوصيات والمسؤوليات.',
 };
+CATEGORY_FOCUS.period2 = CATEGORY_FOCUS.period_tests;
+CATEGORY_FOCUS.final_results = CATEGORY_FOCUS.period_tests;
+CATEGORY_FOCUS.standard_results = CATEGORY_FOCUS.diagnostic;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
