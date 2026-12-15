@@ -111,6 +111,14 @@ export function openUploadDialog(opts) {
   const isFolderAllowed = !opts.replace;
   const queue = []; // { file, rel, status, el }
   let reqs = [];
+  // مجلدات تحليل النتائج الجديدة: لا مجلدات فرعية فيها، لذلك المادة والصف إلزاميان ليُربط الملف بالتقرير الختامي
+  const needSG = !opts.replace && ['period2', 'final_results', 'standard_results'].includes(opts.category);
+  const sgOk = () => !needSG || (Number(m.$('[data-subj]').value) > 0 && Number(m.$('[data-grade]').value) > 0);
+  function refreshGo() {
+    m.$('[data-go]').disabled = !queue.some((i) => i.status === 'ready') || !sgOk();
+    const h = m.$('[data-sg-hint]');
+    if (h) h.style.display = sgOk() ? 'none' : '';
+  }
 
   const m = modal({
     title: opts.replace ? `استبدال: ${opts.replace.name}` : `رفع ملفات — ${cat.title}`,
@@ -125,6 +133,7 @@ export function openUploadDialog(opts) {
         <label class="field">المادة <select data-subj><option value="">— غير محددة —</option>${App.subjects.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
         <label class="field">الصف <select data-grade><option value="">— غير محدد —</option>${App.grades.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
         ${opts.folderPath ? `<div class="full muted">سيُحفظ داخل: <b>${esc(opts.folderPath)}</b></div>` : ''}
+        ${needSG ? `<div class="full alert warn" data-sg-hint>${icon('triangle-alert')}<div>اختاري <b>المادة</b> و<b>الصف</b> أولاً ليُفعَّل زر الرفع، حتى يُربط التحليل بالمادة والصف في التقرير الختامي.</div></div>` : ''}
       </div>
       <div class="card" data-grade-opts hidden style="margin-top:14px;background:var(--surface-2)">
         <h4>${icon('calculator')} إعدادات تحليل الدرجات</h4>
@@ -159,6 +168,30 @@ export function openUploadDialog(opts) {
     if (pre) reqSel.value = pre;
     else if (reqs.length === 1) reqSel.value = reqs[0].id;
   }).catch(() => {});
+  if (needSG) {
+    const subj = $('[data-subj]'), grade = $('[data-grade]');
+    const opt = (list, ph, ids) => `<option value="">${ph}</option>` + list.filter((x) => !ids || ids.includes(x.id)).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+    subj.innerHTML = opt(App.subjects, '— اختاري المادة —'); grade.innerHTML = opt(App.grades, '— اختاري الصف —');
+    q.assignments().then((asg) => {
+      const mine = asg.filter((a) => a.teacher_id === opts.teacherId);
+      if (!mine.length) return;
+      const fillGrades = () => {
+        const sid = Number(subj.value);
+        const gids = [...new Set(mine.filter((a) => !sid || a.subject_id === sid).map((a) => a.grade_id))];
+        grade.innerHTML = opt(App.grades, '— اختاري الصف —', gids);
+        if (gids.length === 1) grade.value = String(gids[0]);
+        refreshGo();
+      };
+      const sids = [...new Set(mine.map((a) => a.subject_id))];
+      subj.innerHTML = opt(App.subjects, '— اختاري المادة —', sids);
+      if (sids.length === 1) subj.value = String(sids[0]);
+      subj.addEventListener('change', fillGrades);
+      fillGrades();
+    }).catch(() => {});
+    subj.addEventListener('change', refreshGo);
+    grade.addEventListener('change', refreshGo);
+    refreshGo();
+  }
   if (opts.replace) {
     if (opts.replace.subject_id) $('[data-subj]').value = opts.replace.subject_id;
     if (opts.replace.grade_id) $('[data-grade]').value = opts.replace.grade_id;
@@ -207,7 +240,7 @@ export function openUploadDialog(opts) {
       $('[data-list]').appendChild(item.el);
       paint(item, v.ok ? 'جاهز للرفع' : v.reason);
     }
-    $('[data-go]').disabled = !queue.some((i) => i.status === 'ready');
+    refreshGo();
     const showGrade = queue.some((i) => i.v.ok && needsGradeOptions(opts.category, i.v.ext));
     $('[data-grade-opts]').hidden = !showGrade;
   }
