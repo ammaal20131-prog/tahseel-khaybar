@@ -229,7 +229,7 @@ async function browser(view, cat, teacherId, path) {
         <span class="muted" style="font-size:.85rem">${catReqs.filter((r) => r.state !== 'missing').length} من ${catReqs.length} مرفوع</span></div>
       <div class="table-wrap"><table><thead><tr><th>المتطلب</th><th>الموعد النهائي</th><th>الحالة</th><th></th></tr></thead><tbody>
       ${catReqs.map((r) => `<tr><td><b>${esc(r.title)}</b></td><td class="num">${esc(r.due_date || '—')}</td><td>${reqChip(r.state)}</td>
-        <td class="actions">${canUpload && r.state !== 'complete' ? `<button class="btn sm" data-up-req="${r.requirement_id}">${icon('upload')} رفع</button>` : ''}</td></tr>`).join('')}
+        <td class="actions">${canUpload && r.state !== 'complete' ? `<button class="btn sm" data-up-req="${r.requirement_id}">${icon('upload')} رفع</button>` : ''}${App.isAdmin && r.state !== 'complete' && files.some((f) => f.requirement_id === r.requirement_id && f.status !== 'approved') ? `<button class="btn sm primary" data-appr-req="${r.requirement_id}">${icon('badge-check')} اعتماد</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div></div>` : ''}
 
     ${subSet.size ? `<div class="sub-folders" style="margin-bottom:16px">
@@ -274,6 +274,18 @@ async function browser(view, cat, teacherId, path) {
   const up = (requirementId) => openUploadDialog({ category: cat.key, teacherId, folderPath: path, requirementId, onDone: () => setTimeout(rerender, 400) });
   view.querySelector('[data-up]')?.addEventListener('click', () => up(null));
   view.querySelectorAll('[data-up-req]').forEach((b) => b.addEventListener('click', () => up(b.dataset.upReq)));
+  // اعتماد سريع: يعتمد كل ملفات المتطلب غير المعتمدة لهذه المعلمة (بما فيها ملفات المجلدات الفرعية)
+  view.querySelectorAll('[data-appr-req]').forEach((b) => b.addEventListener('click', async () => {
+    const list = files.filter((f) => f.requirement_id === b.dataset.apprReq && f.status !== 'approved');
+    if (!list.length) return;
+    if (!(await confirmBox(`اعتماد ${list.length} ملف لهذا المتطلب؟ تأكدي أنك راجعتِها. سيُحسب المتطلب مكتملاً ويصل إشعار للمعلمة.`, { ok: 'اعتماد' }))) return;
+    await withBusy(b, async () => {
+      let ok = 0, last = null;
+      for (const f of list) { const { error } = await sb.rpc('review_file', { p_file: f.id, p_decision: 'approve', p_note: null }); if (error) last = error; else ok++; }
+      toast(last ? `اعتُمد ${ok} من ${list.length} — ${errMsg(last)}` : `تم اعتماد ${ok} ملف`, last ? 'warn' : 'ok', last ? 7000 : undefined);
+      rerender();
+    });
+  }));
   view.querySelector('[data-newf]')?.addEventListener('click', async () => {
     const name = await promptBox('اسم المجلد الفرعي', { title: 'مجلد فرعي جديد', required: true, ok: 'إنشاء' });
     if (!name) return;
